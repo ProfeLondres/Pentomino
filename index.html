@@ -1,0 +1,984 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Juego de Pentominó</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Comic Sans MS', cursive, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .game-container {
+            background: white;
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            max-width: 1400px;
+            width: 100%;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        .header h1 {
+            color: #ff6b6b;
+            font-size: 2.5em;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.2);
+        }
+
+        .level-info {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            padding: 15px;
+            background: linear-gradient(135deg, #ffeaa7 0%, #fdcb6e 100%);
+            border-radius: 15px;
+        }
+
+        .level-number {
+            font-size: 1.5em;
+            font-weight: bold;
+            color: #2d3436;
+        }
+
+        .moves-counter {
+            font-size: 1.3em;
+            color: #2d3436;
+        }
+
+        .stars {
+            display: flex;
+            gap: 5px;
+        }
+
+        .star {
+            font-size: 2em;
+            color: #dfe6e9;
+            transition: all 0.3s;
+        }
+
+        .star.active {
+            color: #ffd700;
+            text-shadow: 0 0 10px rgba(255, 215, 0, 0.8);
+        }
+
+        .game-area {
+            display: flex;
+            gap: 30px;
+            margin-bottom: 20px;
+        }
+
+        .board-container {
+            flex: 2;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .board {
+            display: grid;
+            gap: 2px;
+            background: #2d3436;
+            padding: 10px;
+            border-radius: 10px;
+            position: relative;
+        }
+
+        .cell {
+            width: 45px;
+            height: 45px;
+            background: white;
+            border: 1px solid #dfe6e9;
+            position: relative;
+        }
+
+        .cell.target {
+            background: rgba(108, 92, 231, 0.15);
+            border: 2px dashed #6c5ce7;
+        }
+
+        .cell.filled {
+            border: 2px solid rgba(0,0,0,0.3);
+        }
+
+        .cell.hover-valid {
+            background: rgba(0, 255, 0, 0.2);
+            border: 2px solid #00b894;
+        }
+
+        .cell.hover-invalid {
+            background: rgba(255, 0, 0, 0.2);
+            border: 2px solid #d63031;
+        }
+
+        .pieces-panel {
+            flex: 1;
+            background: linear-gradient(135deg, #a29bfe 0%, #6c5ce7 100%);
+            border-radius: 15px;
+            padding: 20px;
+            max-height: 700px;
+            overflow-y: auto;
+        }
+
+        .pieces-panel h3 {
+            color: white;
+            margin-bottom: 15px;
+            text-align: center;
+            font-size: 1.3em;
+        }
+
+        .pieces-container {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            align-items: center;
+        }
+
+        .piece-wrapper {
+            background: white;
+            border-radius: 10px;
+            padding: 15px;
+            cursor: grab;
+            transition: all 0.3s;
+            position: relative;
+        }
+
+        .piece-wrapper:hover:not(.used) {
+            transform: scale(1.05);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+        }
+
+        .piece-wrapper.dragging {
+            opacity: 0.5;
+            cursor: grabbing;
+        }
+
+        .piece-wrapper.used {
+            opacity: 0.3;
+            cursor: not-allowed;
+        }
+
+        .piece {
+            display: grid;
+            gap: 2px;
+            pointer-events: none;
+        }
+
+        .piece-cell {
+            width: 35px;
+            height: 35px;
+            border: 1px solid rgba(0,0,0,0.1);
+        }
+
+        .piece-cell.filled {
+            border: 2px solid rgba(0,0,0,0.2);
+        }
+
+        .drag-ghost {
+            position: fixed;
+            pointer-events: none;
+            z-index: 1000;
+            opacity: 0.8;
+            transform: translate(-50%, -50%);
+        }
+
+        .controls {
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        .btn {
+            padding: 15px 30px;
+            font-size: 1.2em;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: all 0.3s;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 7px 20px rgba(0,0,0,0.3);
+        }
+
+        .btn:active {
+            transform: translateY(0);
+        }
+
+        .btn-rotate {
+            background: linear-gradient(135deg, #74b9ff 0%, #0984e3 100%);
+            color: white;
+        }
+
+        .btn-clear {
+            background: linear-gradient(135deg, #ff7675 0%, #d63031 100%);
+            color: white;
+        }
+
+        .btn-next {
+            background: linear-gradient(135deg, #55efc4 0%, #00b894 100%);
+            color: white;
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.7);
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+
+        .modal.active {
+            display: flex;
+        }
+
+        .modal-content {
+            background: white;
+            padding: 40px;
+            border-radius: 20px;
+            text-align: center;
+            animation: modalPop 0.5s;
+        }
+
+        @keyframes modalPop {
+            0% { transform: scale(0.5); opacity: 0; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+
+        .modal-content h2 {
+            color: #ff6b6b;
+            font-size: 2.5em;
+            margin-bottom: 20px;
+        }
+
+        .modal-stars {
+            font-size: 3em;
+            margin: 20px 0;
+        }
+
+        .instruction {
+            text-align: center;
+            padding: 10px;
+            background: rgba(108, 92, 231, 0.1);
+            border-radius: 10px;
+            margin-bottom: 15px;
+            color: #2d3436;
+            font-weight: bold;
+        }
+
+        @media (max-width: 768px) {
+            .game-area {
+                flex-direction: column;
+            }
+            
+            .cell {
+                width: 35px;
+                height: 35px;
+            }
+
+            .piece-cell {
+                width: 28px;
+                height: 28px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="game-container">
+        <div class="header">
+            <h1>🎮 Pentominó 🎮</h1>
+        </div>
+
+        <div class="level-info">
+            <div class="level-number">Nivel: <span id="levelNumber">1</span></div>
+            <div class="moves-counter">Movimientos: <span id="movesCount">0</span></div>
+            <div class="stars" id="starsDisplay">
+                <span class="star">★</span>
+                <span class="star">★</span>
+                <span class="star">★</span>
+            </div>
+        </div>
+
+        <div class="instruction">
+            🖱️ Arrastra las piezas al tablero | 🔄 Clic en "Girar" antes de arrastrar
+        </div>
+
+        <div class="game-area">
+            <div class="board-container">
+                <div class="board" id="gameBoard"></div>
+            </div>
+
+            <div class="pieces-panel">
+                <h3>🧩 Piezas Disponibles</h3>
+                <div class="pieces-container" id="piecesContainer"></div>
+            </div>
+        </div>
+
+        <div class="controls">
+            <button class="btn btn-rotate" id="rotateBtn">🔄 Girar Pieza Seleccionada</button>
+            <button class="btn btn-clear" id="clearBtn">🗑️ Limpiar Tablero</button>
+        </div>
+    </div>
+
+    <div class="modal" id="winModal">
+        <div class="modal-content">
+            <h2>¡Nivel Completado! 🎉</h2>
+            <div class="modal-stars" id="modalStars"></div>
+            <p style="font-size: 1.5em; margin: 20px 0;">Movimientos: <span id="finalMoves"></span></p>
+            <button class="btn btn-next" id="nextLevelBtn">Siguiente Nivel ➡️</button>
+        </div>
+    </div>
+
+    <script>
+        const colors = ['#ff6b6b', '#4ecdc4', '#45b7d1', '#f9ca24', '#6c5ce7', '#a29bfe', '#fd79a8', '#fdcb6e', '#00b894', '#e17055', '#ff7675', '#74b9ff'];
+        
+        const levels = [
+            // Nivel 1 - 5 piezas - Rectángulo simple
+            {
+                board: { rows: 8, cols: 10 },
+                target: [
+                    [2,2], [2,3], [2,4], [2,5], [2,6],
+                    [3,2], [3,3], [3,4], [3,5], [3,6],
+                    [4,2], [4,3], [4,4], [4,5], [4,6],
+                    [5,2], [5,3], [5,4], [5,5], [5,6],
+                    [6,2], [6,3], [6,4], [6,5], [6,6]
+                ],
+                pieces: [
+                    { shape: [[0,0], [1,0], [2,0], [3,0], [4,0]], color: colors[0] },
+                    { shape: [[0,0], [1,0], [2,0], [3,0], [4,0]], color: colors[1] },
+                    { shape: [[0,0], [1,0], [2,0], [3,0], [4,0]], color: colors[2] },
+                    { shape: [[0,0], [1,0], [2,0], [3,0], [4,0]], color: colors[3] },
+                    { shape: [[0,0], [1,0], [2,0], [3,0], [4,0]], color: colors[4] }
+                ],
+                stars: { 3: 8, 2: 15, 1: 25 }
+            },
+            // Nivel 2 - 6 piezas - Forma L y T
+            {
+                board: { rows: 9, cols: 10 },
+                target: [
+                    [2,2], [3,2], [4,2], [4,3], [4,4],
+                    [2,5], [3,4], [3,5], [3,6], [4,5],
+                    [5,2], [5,3], [5,4], [6,2], [6,4],
+                    [5,6], [5,7], [6,6], [7,6], [7,7]
+                ],
+                pieces: [
+                    { shape: [[0,0], [1,0], [2,0], [2,1], [2,2]], color: colors[0] },
+                    { shape: [[0,1], [1,0], [1,1], [1,2], [2,1]], color: colors[1] },
+                    { shape: [[0,0], [0,1], [0,2], [1,0], [1,2]], color: colors[2] },
+                    { shape: [[0,0], [0,1], [1,1], [2,1], [2,2]], color: colors[3] },
+                    { shape: [[0,0], [1,0], [2,0], [3,0], [3,1]], color: colors[4] },
+                    { shape: [[0,0], [1,0], [1,1], [2,1], [2,2]], color: colors[5] }
+                ],
+                stars: { 3: 10, 2: 18, 1: 30 }
+            },
+            // Nivel 3 - 6 piezas - Cruz compleja
+            {
+                board: { rows: 10, cols: 10 },
+                target: [
+                    [2,4], [2,5], [2,6],
+                    [3,3], [3,4], [3,5], [3,6], [3,7],
+                    [4,2], [4,3], [4,4], [4,5], [4,6], [4,7], [4,8],
+                    [5,3], [5,4], [5,5], [5,6], [5,7],
+                    [6,4], [6,5], [6,6],
+                    [7,4], [7,5], [7,6]
+                ],
+                pieces: [
+                    { shape: [[0,0], [0,1], [0,2], [1,1], [2,1]], color: colors[6] },
+                    { shape: [[0,0], [1,0], [2,0], [2,1], [2,2]], color: colors[7] },
+                    { shape: [[0,1], [1,0], [1,1], [1,2], [2,1]], color: colors[8] },
+                    { shape: [[0,0], [1,0], [1,1], [2,1], [3,1]], color: colors[9] },
+                    { shape: [[0,0], [0,1], [1,1], [1,2], [2,2]], color: colors[10] },
+                    { shape: [[0,0], [1,0], [2,0], [3,0], [4,0]], color: colors[11] }
+                ],
+                stars: { 3: 12, 2: 22, 1: 35 }
+            },
+            // Nivel 4 - 7 piezas - Patrón diagonal
+            {
+                board: { rows: 10, cols: 11 },
+                target: [
+                    [1,1], [1,2], [2,1], [2,2], [2,3],
+                    [3,3], [3,4], [4,3], [4,4], [4,5],
+                    [5,5], [5,6], [6,5], [6,6], [6,7],
+                    [7,7], [7,8], [8,7], [8,8], [8,9],
+                    [2,8], [3,8], [4,8], [5,8], [6,8],
+                    [4,1], [5,1], [6,1], [7,1], [8,1]
+                ],
+                pieces: [
+                    { shape: [[0,0], [0,1], [1,0], [1,1], [1,2]], color: colors[0] },
+                    { shape: [[0,0], [0,1], [1,0], [1,1], [1,2]], color: colors[1] },
+                    { shape: [[0,0], [0,1], [1,0], [1,1], [1,2]], color: colors[2] },
+                    { shape: [[0,0], [0,1], [1,0], [1,1], [1,2]], color: colors[3] },
+                    { shape: [[0,0], [1,0], [2,0], [3,0], [4,0]], color: colors[4] },
+                    { shape: [[0,0], [1,0], [2,0], [3,0], [4,0]], color: colors[5] },
+                    { shape: [[0,0], [0,1], [1,0], [1,1], [1,2]], color: colors[6] }
+                ],
+                stars: { 3: 14, 2: 25, 1: 40 }
+            },
+            // Nivel 5 - 7 piezas - Forma de casa
+            {
+                board: { rows: 11, cols: 11 },
+                target: [
+                    [2,5],
+                    [3,4], [3,5], [3,6],
+                    [4,3], [4,4], [4,5], [4,6], [4,7],
+                    [5,2], [5,3], [5,4], [5,5], [5,6], [5,7], [5,8],
+                    [6,2], [6,3], [6,4], [6,5], [6,6], [6,7], [6,8],
+                    [7,3], [7,4], [7,5], [7,6], [7,7],
+                    [8,4], [8,5], [8,6]
+                ],
+                pieces: [
+                    { shape: [[0,0], [1,0], [1,1], [2,1], [2,2]], color: colors[7] },
+                    { shape: [[0,2], [1,1], [1,2], [2,0], [2,1]], color: colors[8] },
+                    { shape: [[0,0], [0,1], [0,2], [0,3], [0,4], [0,5], [0,6]], color: colors[9] },
+                    { shape: [[0,0], [0,1], [0,2], [0,3], [0,4], [0,5], [0,6]], color: colors[10] },
+                    { shape: [[0,0], [0,1], [0,2], [1,1], [2,1]], color: colors[11] },
+                    { shape: [[0,1], [1,0], [1,1], [1,2], [2,1]], color: colors[0] },
+                    { shape: [[0,0], [0,1], [0,2], [1,1], [2,1]], color: colors[1] }
+                ],
+                stars: { 3: 15, 2: 28, 1: 45 }
+            },
+            // Nivel 6 - 8 piezas - Patrón complejo
+            {
+                board: { rows: 11, cols: 12 },
+                target: [
+                    [2,2], [2,3], [2,4], [2,5], [2,6],
+                    [3,2], [3,6], [3,8], [3,9],
+                    [4,2], [4,6], [4,8], [4,9],
+                    [5,2], [5,3], [5,4], [5,5], [5,6], [5,8], [5,9],
+                    [6,4], [6,8], [6,9],
+                    [7,4], [7,5], [7,6], [7,7], [7,8], [7,9],
+                    [8,4], [8,9]
+                ],
+                pieces: [
+                    { shape: [[0,0], [0,1], [0,2], [0,3], [0,4]], color: colors[2] },
+                    { shape: [[0,0], [1,0], [2,0], [3,0], [3,1], [3,2], [3,3], [3,4]], color: colors[3] },
+                    { shape: [[0,0], [0,1], [1,0], [2,0]], color: colors[4] },
+                    { shape: [[0,0], [0,1], [1,0], [2,0]], color: colors[5] },
+                    { shape: [[0,0], [0,1], [1,0], [2,0]], color: colors[6] },
+                    { shape: [[0,0], [1,0], [1,1], [1,2], [1,3], [1,4], [1,5]], color: colors[7] },
+                    { shape: [[0,0], [1,0], [1,1]], color: colors[8] },
+                    { shape: [[0,0], [0,1], [0,2], [0,3], [0,4], [0,5]], color: colors[9] }
+                ],
+                stars: { 3: 16, 2: 30, 1: 50 }
+            },
+            // Nivel 7 - 8 piezas - Escalera
+            {
+                board: { rows: 12, cols: 12 },
+                target: [
+                    [2,2], [2,3],
+                    [3,2], [3,3], [3,4], [3,5],
+                    [4,4], [4,5], [4,6], [4,7],
+                    [5,6], [5,7], [5,8], [5,9],
+                    [6,2], [6,3], [6,8], [6,9],
+                    [7,2], [7,3], [7,4], [7,5], [7,8], [7,9],
+                    [8,4], [8,5], [8,6], [8,7], [8,8], [8,9],
+                    [9,6], [9,7]
+                ],
+                pieces: [
+                    { shape: [[0,0], [0,1], [1,0], [1,1]], color: colors[10] },
+                    { shape: [[0,0], [0,1], [0,2], [0,3], [1,0], [1,1]], color: colors[11] },
+                    { shape: [[0,0], [0,1], [0,2], [0,3]], color: colors[0] },
+                    { shape: [[0,0], [0,1], [0,2], [0,3]], color: colors[1] },
+                    { shape: [[0,0], [0,1], [1,0], [1,1]], color: colors[2] },
+                    { shape: [[0,0], [0,1], [0,2], [0,3], [1,0], [1,1]], color: colors[3] },
+                    { shape: [[0,0], [0,1], [0,2], [0,3], [0,4], [0,5]], color: colors[4] },
+                    { shape: [[0,0], [0,1], [1,0], [1,1]], color: colors[5] }
+                ],
+                stars: { 3: 18, 2: 32, 1: 55 }
+            },
+            // Nivel 8 - 9 piezas - Patrón simétrico
+            {
+                board: { rows: 12, cols: 13 },
+                target: [
+                    [2,6],
+                    [3,5], [3,6], [3,7],
+                    [4,4], [4,5], [4,6], [4,7], [4,8],
+                    [5,3], [5,4], [5,5], [5,6], [5,7], [5,8], [5,9],
+                    [6,2], [6,3], [6,4], [6,5], [6,6], [6,7], [6,8], [6,9], [6,10],
+                    [7,3], [7,4], [7,5], [7,6], [7,7], [7,8], [7,9],
+                    [8,4], [8,5], [8,6], [8,7], [8,8],
+                    [9,5], [9,6], [9,7]
+                ],
+                pieces: [
+                    { shape: [[0,0], [1,0], [1,1], [2,1], [2,2]], color: colors[6] },
+                    { shape: [[0,0], [0,1], [0,2], [1,1], [2,1]], color: colors[7] },
+                    { shape: [[0,0], [0,1], [0,2], [0,3], [0,4], [0,5], [0,6], [0,7], [0,8]], color: colors[8] },
+                    { shape: [[0,0], [0,1], [0,2], [0,3], [0,4], [0,5], [0,6]], color: colors[9] },
+                    { shape: [[0,0], [0,1], [0,2], [0,3], [0,4]], color: colors[10] },
+                    { shape: [[0,0], [0,1], [0,2], [1,1], [2,1]], color: colors[11] },
+                    { shape: [[0,2], [1,1], [1,2], [2,0], [2,1]], color: colors[0] },
+                    { shape: [[0,0], [0,1], [0,2]], color: colors[1] },
+                    { shape: [[0,0]], color: colors[2] }
+                ],
+                stars: { 3: 20, 2: 35, 1: 60 }
+            },
+            // Nivel 9 - 9 piezas - Forma abstracta
+            {
+                board: { rows: 13, cols: 13 },
+                target: [
+                    [2,3], [2,4], [2,5], [2,6], [2,7],
+                    [3,2], [3,3], [3,7], [3,8], [3,9],
+                    [4,2], [4,9],
+                    [5,2], [5,5], [5,6], [5,9],
+                    [6,2], [6,3], [6,4], [6,5], [6,6], [6,7], [6,8], [6,9],
+                    [7,2], [7,5], [7,6], [7,9],
+                    [8,2], [8,9],
+                    [9,2], [9,3], [9,7], [9,8], [9,9],
+                    [10,3], [10,4], [10,5], [10,6], [10,7]
+                ],
+                pieces: [
+                    { shape: [[0,0], [0,1], [0,2], [0,3], [0,4]], color: colors[3] },
+                    { shape: [[0,0], [0,1], [1,1], [1,2], [1,3]], color: colors[4] },
+                    { shape: [[0,0], [1,0]], color: colors[5] },
+                    { shape: [[0,0], [0,1], [0,2], [0,3], [1,0], [1,3]], color: colors[6] },
+                    { shape: [[0,0], [0,1], [0,2], [0,3], [0,4], [0,5], [0,6], [0,7]], color: colors[7] },
+                    { shape: [[0,0], [0,1], [0,2], [1,0], [1,2]], color: colors[8] },
+                    { shape: [[0,0], [1,0]], color: colors[9] },
+                    { shape: [[0,0], [0,1], [1,1], [1,2], [1,3]], color: colors[10] },
+                    { shape: [[0,0], [0,1], [0,2], [0,3], [0,4]], color: colors[11] }
+                ],
+                stars: { 3: 22, 2: 38, 1: 65 }
+            },
+            // Nivel 10 - 10 piezas - Desafío final
+            {
+                board: { rows: 14, cols: 14 },
+                target: [
+                    [2,5], [2,6], [2,7], [2,8],
+                    [3,4], [3,5], [3,8], [3,9],
+                    [4,3], [4,4], [4,9], [4,10],
+                    [5,2], [5,3], [5,10], [5,11],
+                    [6,2], [6,3], [6,4], [6,5], [6,6], [6,7], [6,8], [6,9], [6,10], [6,11],
+                    [7,2], [7,3], [7,4], [7,5], [7,6], [7,7], [7,8], [7,9], [7,10], [7,11],
+                    [8,2], [8,3], [8,10], [8,11],
+                    [9,3], [9,4], [9,9], [9,10],
+                    [10,4], [10,5], [10,8], [10,9],
+                    [11,5], [11,6], [11,7], [11,8]
+                ],
+                pieces: [
+                    { shape: [[0,0], [0,1], [0,2], [0,3]], color: colors[0] },
+                    { shape: [[0,0], [0,1], [1,1], [1,2]], color: colors[1] },
+                    { shape: [[0,0], [0,1], [1,1], [1,2]], color: colors[2] },
+                    { shape: [[0,0], [0,1], [1,1], [1,2]], color: colors[3] },
+                    { shape: [[0,0], [0,1], [0,2], [0,3], [0,4], [0,5], [0,6], [0,7], [0,8], [0,9]], color: colors[4] },
+                    { shape: [[0,0], [0,1], [0,2], [0,3], [0,4], [0,5], [0,6], [0,7], [0,8], [0,9]], color: colors[5] },
+                    { shape: [[0,0], [0,1], [1,1], [1,2]], color: colors[6] },
+                    { shape: [[0,0], [0,1], [1,1], [1,2]], color: colors[7] },
+                    { shape: [[0,0], [0,1], [1,1], [1,2]], color: colors[8] },
+                    { shape: [[0,0], [0,1], [0,2], [0,3]], color: colors[9] }
+                ],
+                stars: { 3: 25, 2: 42, 1: 70 }
+            }
+        ];
+
+        let currentLevel = 0;
+        let moves = 0;
+        let placedPieces = [];
+        let draggedPiece = null;
+        let dragGhost = null;
+        let selectedPieceIndex = null;
+
+        function initGame() {
+            moves = 0;
+            placedPieces = [];
+            selectedPieceIndex = null;
+            updateMoves();
+            updateStars();
+            createBoard();
+            createPieces();
+        }
+
+        function createBoard() {
+            const board = document.getElementById('gameBoard');
+            board.innerHTML = '';
+            const level = levels[currentLevel];
+            board.style.gridTemplateColumns = `repeat(${level.board.cols}, 45px)`;
+            board.style.gridTemplateRows = `repeat(${level.board.rows}, 45px)`;
+
+            for (let row = 0; row < level.board.rows; row++) {
+                for (let col = 0; col < level.board.cols; col++) {
+                    const cell = document.createElement('div');
+                    cell.className = 'cell';
+                    cell.dataset.row = row;
+                    cell.dataset.col = col;
+                    
+                    if (level.target.some(([r, c]) => r === row && c === col)) {
+                        cell.classList.add('target');
+                    }
+                    
+                    board.appendChild(cell);
+                }
+            }
+        }
+
+        function createPieces() {
+            const container = document.getElementById('piecesContainer');
+            container.innerHTML = '';
+            const level = levels[currentLevel];
+
+            level.pieces.forEach((pieceData, index) => {
+                const wrapper = createPieceElement(pieceData, index);
+                container.appendChild(wrapper);
+            });
+        }
+
+        function createPieceElement(pieceData, index) {
+            const shape = pieceData.shape;
+            const minRow = Math.min(...shape.map(([r]) => r));
+            const maxRow = Math.max(...shape.map(([r]) => r));
+            const minCol = Math.min(...shape.map(([, c]) => c));
+            const maxCol = Math.max(...shape.map(([, c]) => c));
+            
+            const rows = maxRow - minRow + 1;
+            const cols = maxCol - minCol + 1;
+
+            const wrapper = document.createElement('div');
+            wrapper.className = 'piece-wrapper';
+            wrapper.dataset.index = index;
+            wrapper.draggable = true;
+
+            const pieceDiv = document.createElement('div');
+            pieceDiv.className = 'piece';
+            pieceDiv.style.gridTemplateColumns = `repeat(${cols}, 35px)`;
+            pieceDiv.style.gridTemplateRows = `repeat(${rows}, 35px)`;
+
+            for (let r = 0; r < rows; r++) {
+                for (let c = 0; c < cols; c++) {
+                    const cell = document.createElement('div');
+                    cell.className = 'piece-cell';
+                    
+                    if (shape.some(([sr, sc]) => sr - minRow === r && sc - minCol === c)) {
+                        cell.classList.add('filled');
+                        cell.style.background = pieceData.color;
+                    } else {
+                        cell.style.background = 'transparent';
+                        cell.style.border = 'none';
+                    }
+                    
+                    pieceDiv.appendChild(cell);
+                }
+            }
+
+            wrapper.appendChild(pieceDiv);
+
+            // Drag events
+            wrapper.addEventListener('dragstart', handleDragStart);
+            wrapper.addEventListener('dragend', handleDragEnd);
+            wrapper.addEventListener('click', () => selectPiece(index));
+
+            return wrapper;
+        }
+
+        function selectPiece(index) {
+            if (placedPieces.some(p => p.index === index)) return;
+            
+            selectedPieceIndex = index;
+            
+            document.querySelectorAll('.piece-wrapper').forEach(w => {
+                w.style.outline = 'none';
+            });
+            
+            const wrapper = document.querySelector(`.piece-wrapper[data-index="${index}"]`);
+            wrapper.style.outline = '4px solid #2d3436';
+        }
+
+        function handleDragStart(e) {
+            const index = parseInt(e.target.dataset.index);
+            
+            if (placedPieces.some(p => p.index === index)) {
+                e.preventDefault();
+                return;
+            }
+
+            draggedPiece = index;
+            selectedPieceIndex = index;
+            e.target.classList.add('dragging');
+
+            // Create ghost element
+            dragGhost = e.target.cloneNode(true);
+            dragGhost.classList.add('drag-ghost');
+            dragGhost.style.position = 'fixed';
+            dragGhost.style.pointerEvents = 'none';
+            document.body.appendChild(dragGhost);
+
+            e.dataTransfer.effectAllowed = 'move';
+            e.dataTransfer.setData('text/html', e.target.innerHTML);
+        }
+
+        function handleDragEnd(e) {
+            e.target.classList.remove('dragging');
+            
+            if (dragGhost) {
+                dragGhost.remove();
+                dragGhost = null;
+            }
+
+            document.querySelectorAll('.cell').forEach(cell => {
+                cell.classList.remove('hover-valid', 'hover-invalid');
+            });
+
+            draggedPiece = null;
+        }
+
+        // Board drag events
+        document.addEventListener('DOMContentLoaded', () => {
+            const board = document.getElementById('gameBoard');
+            
+            board.addEventListener('dragover', handleDragOver);
+            board.addEventListener('drop', handleDrop);
+            board.addEventListener('dragleave', handleDragLeave);
+        });
+
+        function handleDragOver(e) {
+            e.preventDefault();
+            e.dataTransfer.dropEffect = 'move';
+
+            if (draggedPiece === null) return;
+
+            const cell = e.target.closest('.cell');
+            if (!cell) return;
+
+            const row = parseInt(cell.dataset.row);
+            const col = parseInt(cell.dataset.col);
+
+            updateHoverPreview(row, col);
+
+            // Update ghost position
+            if (dragGhost) {
+                dragGhost.style.left = e.clientX + 'px';
+                dragGhost.style.top = e.clientY + 'px';
+            }
+        }
+
+        function handleDragLeave(e) {
+            if (e.target.id === 'gameBoard') {
+                document.querySelectorAll('.cell').forEach(cell => {
+                    cell.classList.remove('hover-valid', 'hover-invalid');
+                });
+            }
+        }
+
+        function updateHoverPreview(row, col) {
+            document.querySelectorAll('.cell').forEach(cell => {
+                cell.classList.remove('hover-valid', 'hover-invalid');
+            });
+
+            if (draggedPiece === null) return;
+
+            const level = levels[currentLevel];
+            const pieceData = level.pieces[draggedPiece];
+            const shape = pieceData.shape;
+            const positions = shape.map(([r, c]) => [row + r, col + c]);
+
+            const isValid = isValidPlacement(positions);
+
+            positions.forEach(([r, c]) => {
+                const cell = document.querySelector(`[data-row="${r}"][data-col="${c}"]`);
+                if (cell) {
+                    cell.classList.add(isValid ? 'hover-valid' : 'hover-invalid');
+                }
+            });
+        }
+
+        function handleDrop(e) {
+            e.preventDefault();
+            
+            const cell = e.target.closest('.cell');
+            if (!cell || draggedPiece === null) return;
+
+            const row = parseInt(cell.dataset.row);
+            const col = parseInt(cell.dataset.col);
+
+            placePiece(row, col, draggedPiece);
+        }
+
+        function placePiece(row, col, pieceIndex) {
+            if (pieceIndex === null) return;
+            if (placedPieces.some(p => p.index === pieceIndex)) return;
+
+            const level = levels[currentLevel];
+            const pieceData = level.pieces[pieceIndex];
+            const shape = pieceData.shape;
+            const positions = shape.map(([r, c]) => [row + r, col + c]);
+            
+            if (!isValidPlacement(positions)) return;
+
+            moves++;
+            updateMoves();
+
+            positions.forEach(([r, c]) => {
+                const cell = document.querySelector(`[data-row="${r}"][data-col="${c}"]`);
+                if (cell) {
+                    cell.style.background = pieceData.color;
+                    cell.classList.add('filled');
+                }
+            });
+
+            placedPieces.push({ index: pieceIndex, positions, color: pieceData.color });
+
+            const wrapper = document.querySelector(`.piece-wrapper[data-index="${pieceIndex}"]`);
+            wrapper.classList.add('used');
+            wrapper.draggable = false;
+            wrapper.style.outline = 'none';
+
+            document.querySelectorAll('.cell').forEach(cell => {
+                cell.classList.remove('hover-valid', 'hover-invalid');
+            });
+
+            checkWin();
+        }
+
+        function isValidPlacement(positions) {
+            const level = levels[currentLevel];
+            
+            for (const [r, c] of positions) {
+                if (r < 0 || r >= level.board.rows || c < 0 || c >= level.board.cols) {
+                    return false;
+                }
+                
+                if (!level.target.some(([tr, tc]) => tr === r && tc === c)) {
+                    return false;
+                }
+                
+                if (placedPieces.some(p => p.positions.some(([pr, pc]) => pr === r && pc === c))) {
+                    return false;
+                }
+            }
+            
+            return true;
+        }
+
+        function rotatePiece() {
+            if (selectedPieceIndex === null) return;
+            if (placedPieces.some(p => p.index === selectedPieceIndex)) return;
+            
+            const level = levels[currentLevel];
+            const pieceData = level.pieces[selectedPieceIndex];
+            
+            const rotatedShape = rotateShape(pieceData.shape);
+            levels[currentLevel].pieces[selectedPieceIndex].shape = rotatedShape;
+            
+            const container = document.getElementById('piecesContainer');
+            const wrapper = container.querySelector(`.piece-wrapper[data-index="${selectedPieceIndex}"]`);
+            const newWrapper = createPieceElement(levels[currentLevel].pieces[selectedPieceIndex], selectedPieceIndex);
+            newWrapper.style.outline = '4px solid #2d3436';
+            
+            container.replaceChild(newWrapper, wrapper);
+        }
+
+        function rotateShape(shape) {
+            let rotated = shape.map(([r, c]) => [c, -r]);
+            const minRow = Math.min(...rotated.map(([r]) => r));
+            const minCol = Math.min(...rotated.map(([, c]) => c));
+            rotated = rotated.map(([r, c]) => [r - minRow, c - minCol]);
+            return rotated;
+        }
+
+        function checkWin() {
+            const level = levels[currentLevel];
+            const allTargetsFilled = level.target.every(([r, c]) => 
+                placedPieces.some(p => p.positions.some(([pr, pc]) => pr === r && pc === c))
+            );
+
+            if (allTargetsFilled) {
+                setTimeout(() => showWinModal(), 500);
+            }
+        }
+
+        function showWinModal() {
+            const modal = document.getElementById('winModal');
+            const modalStars = document.getElementById('modalStars');
+            const finalMoves = document.getElementById('finalMoves');
+            
+            const stars = calculateStars();
+            updateStars(stars);
+            
+            modalStars.innerHTML = '★'.repeat(stars) + '☆'.repeat(3 - stars);
+            finalMoves.textContent = moves;
+            
+            modal.classList.add('active');
+        }
+
+        function calculateStars() {
+            const level = levels[currentLevel];
+            if (moves <= level.stars[3]) return 3;
+            if (moves <= level.stars[2]) return 2;
+            if (moves <= level.stars[1]) return 1;
+            return 1;
+        }
+
+        function updateStars(stars = 0) {
+            const starsDisplay = document.querySelectorAll('#starsDisplay .star');
+            starsDisplay.forEach((star, index) => {
+                if (index < stars) {
+                    star.classList.add('active');
+                } else {
+                    star.classList.remove('active');
+                }
+            });
+        }
+
+        function updateMoves() {
+            document.getElementById('movesCount').textContent = moves;
+        }
+
+        function clearBoard() {
+            placedPieces = [];
+            moves = 0;
+            selectedPieceIndex = null;
+            updateMoves();
+            updateStars();
+            
+            const cells = document.querySelectorAll('.cell');
+            cells.forEach(cell => {
+                if (cell.classList.contains('target')) {
+                    cell.style.background = 'rgba(108, 92, 231, 0.15)';
+                } else {
+                    cell.style.background = 'white';
+                }
+                cell.classList.remove('filled', 'hover-valid', 'hover-invalid');
+            });
+
+            initGame();
+        }
+
+        function nextLevel() {
+            currentLevel = (currentLevel + 1) % levels.length;
+            document.getElementById('levelNumber').textContent = currentLevel + 1;
+            document.getElementById('winModal').classList.remove('active');
+            initGame();
+        }
+
+        document.getElementById('rotateBtn').addEventListener('click', rotatePiece);
+        document.getElementById('clearBtn').addEventListener('click', clearBoard);
+        document.getElementById('nextLevelBtn').addEventListener('click', nextLevel);
+
+        document.getElementById('levelNumber').textContent = currentLevel + 1;
+        initGame();
+    </script>
+</body>
+</html>
